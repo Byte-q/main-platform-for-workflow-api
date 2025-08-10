@@ -1,0 +1,1 @@
+export type role = 'ADMIN' | 'MEMBER' | 'USER' | 'OWNER';

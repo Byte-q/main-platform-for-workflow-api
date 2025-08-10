@@ -1,0 +1,102 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+  USER
+  OWNER
+}
+
+enum PlanType {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+  CANCELLED
+}
+
+enum WorkflowStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum StepType {
+  TASK
+  EMAIL
+  DECISION
+  DELAY
+}
+
+model Users {
+  id        String   @id @unique @default(cuid())
+  firstName String
+  lastName  String
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenantId String?
+  tenant   Tenants?    @relation(fields: [tenantId], references: [id])
+}
+
+model Tenants {
+  id        String       @id @unique @default(cuid())
+  name      String
+  domain    String?      @unique // for custom domains
+  plan      PlanType     @default(FREE)
+  status    TenantStatus @default(ACTIVE)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  users     Users[]
+  workflows Workflows[]
+}
+
+model Workflows {
+  id          String         @id @unique @default(cuid())
+  name        String
+  description String?
+  status      WorkflowStatus @default(DRAFT)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  tenantId    String
+  tenant      Tenants         @relation(fields: [tenantId], references: [id])
+
+  // Relations
+  steps Steps[]
+}
+
+model Steps {
+  id        String   @id @unique @default(cuid())
+  name      String
+  type      StepType
+  order     Int
+  config    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  workflowId String
+  workflow   Workflows @relation(fields: [workflowId], references: [id])
+}
